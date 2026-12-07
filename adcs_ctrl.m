@@ -2,8 +2,15 @@ function V = ctrl(x)
 
 P = coder.const(feval('adcs_constants'));   % Load constants
 
+% Spacecraft angular speeds
+w  = x(1:3); 
+% quaternion state
+q = x(4:7); 
+% wheel speeds
+Om = x(8:11);  
+% Motor currents
+I = x(12:15);
 
-w  = x(1:3);   q = x(4:7);   Om = x(8:11);   I = x(12:15);
 % error quaternion qE = conj(qT) * qS  (scalar last)
 qEv = P.qT(4)*q(1:3) - q(4)*P.qT(1:3) - cross(P.qT(1:3), q(1:3));
 

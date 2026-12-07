@@ -5,7 +5,14 @@ function xd = adcs_plant(x, Vc)
 %#codegen
 P = coder.const(feval('adcs_constants'));
 
-w  = x(1:3);   q = x(4:7);   Om = x(8:11);   I = x(12:15);
+% Spacecraft angular speeds
+w  = x(1:3); 
+% quaternion state
+q = x(4:7); 
+% wheel speeds
+Om = x(8:11);  
+% Motor currents
+I = x(12:15);
 
 V  = min(max(Vc, -P.Vsat), P.Vsat);          % voltage saturation
 wM = Om - P.A.'*w;                           % wheel speed relative to body

@@ -45,7 +45,7 @@ P.inertiaScale = 1.0;        % true inertia = inertiaScale * Is
 P.distTorque   = [0; 0; 0];  % constant external torque, N*m
 
 %% Simulation
-P.stopTime = 80;             % s
+P.stopTime = 40;             % s
 
 %% ---- Derived quantities (don't edit) ----
 P.qT  = eul2q(P.eulDesired);                 % target quaternion [x y z w]
