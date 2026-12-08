@@ -1,4 +1,4 @@
-function V = ctrl(x)
+function [V, Tw] = ctrl(x)
 
 P = coder.const(feval('adcs_constants'));   % Load constants
 

@@ -5,9 +5,12 @@ opts = odeset('RelTol',1e-6,'AbsTol',1e-9,'MaxStep',0.05);
 [t,x] = ode23tb(@(~,x) adcs_plant(x, adcs_ctrl(x)), [0 P.stopTime], P.x0, opts);
 
 V = zeros(numel(t),4);
+Tw = zeros(numel(t),4);
 
 for k = 1:numel(t)
-    V(k,:) = adcs_ctrl(x(k,:).').';
+    [V_list, Tw_list] = adcs_ctrl(x(k,:).');
+    V(k,:) = V_list.';
+    Tw(k,:) = Tw_list.';
 end
 w = x(:,1:3);  q = x(:,4:7);  Om = x(:,8:11);  I = x(:,12:15);
 
