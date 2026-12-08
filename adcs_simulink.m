@@ -7,7 +7,14 @@ scenario_list = ["Initial Offset with All Wheels", ...
                  "Disturbance Torque with All Wheels", ...
                  "Initial Offset with Three Wheels", ...
                  "Disturbance Torque with Three Wheels"];
-scenario = scenario_list(1);
+
+scenario = scenario_list(4);
+
+[eul0, w0, distTorque, healthy] = getScenarioParams(scenario);
+P.eul0 = eul0;
+P.w0 = w0;
+P.distTorque = distTorque;
+P.healthy = healthy;
 
 P.eulDesired = [0.16 0.27 0.34];     % Desired spacecraft body angle
 
@@ -64,7 +71,7 @@ ylabel('Body Angle (deg)', 'FontSize', 20);
 title('Body Angle', scenario, 'FontSize', 24);
 legend('Roll $\phi$', 'Pitch $\theta$', 'Yaw $\psi$', ...
     'Target $\phi_d$', 'Target $\theta_d$', 'Target $\psi_d$', ...
-    'Interpreter', 'latex', 'FontSize', 16, 'Location', 'best');
+    'Interpreter', 'latex', 'FontSize', 16, 'Location', 'eastoutside');
 grid on;
 hold off;
 
@@ -81,7 +88,7 @@ ylabel('Wheel Angular Velocities (deg/sec)', 'FontSize', 20);
 % xlim([])
 % ylim([])
 title('Wheel Angular Velocities', scenario, 'FontSize', 24);
-legend('RW1 $ω_1$','RW2 $ω_2$','RW3 $ω_3$','RW4 $ω_4$','Interpreter','latex', 'FontSize', 16)
+legend('RW1 $ω_1$','RW2 $ω_2$','RW3 $ω_3$','RW4 $ω_4$','Interpreter','latex', 'FontSize', 16, 'Location', 'eastoutside')
 grid on;
 hold off;
 
@@ -99,7 +106,7 @@ ylabel('Wheel Torque Commands (Nm)', 'FontSize', 20);
 % xlim([])
 % ylim([])
 title('Wheel Torque Commands', scenario, 'FontSize', 24);
-legend('RW1 $T_1$','RW2 $T_2$','RW3 $T_3$','RW4 $T_4$','Interpreter','latex', 'FontSize', 16)
+legend('RW1 $T_1$','RW2 $T_2$','RW3 $T_3$','RW4 $T_4$','Interpreter','latex', 'FontSize', 16, 'Location', 'eastoutside')
 grid on;
 hold off;
 
@@ -121,30 +128,30 @@ function q = local_eul2q(e)
     q = [qx; qy; qz; qw];
 end
 
-function getScenarioParams(scenario)
+function [eul0, w0, distTorque, healthy] = getScenarioParams(scenario)
     switch scenario
         case "Initial Offset with All Wheels"
-            P.eul0       = [0.0755 0.0778 0.0563];  % Initial spacecraft body angle
-            P.w0         = [0; 0; 0];               % Initial wheel velocities
-            P.distTorque = [0; 0; 0];               % Disturbance Torque (applied for 1 sec in 50)
-            P.healthy    = [1; 1; 1; 1];            % Healthy wheels
+            eul0       = [0.0755 0.0778 0.0563];  % Initial spacecraft body angle
+            w0         = [0; 0; 0];               % Initial wheel velocities
+            distTorque = [0; 0; 0];               % Disturbance Torque (applied for 1 sec in 50)
+            healthy    = [1; 1; 1; 1];            % Healthy wheels
 
         case "Disturbance Torque with All Wheels"
-            P.eul0       = [-0.16 -0.27 -0.34];     % Initial spacecraft body angle
-            P.w0         = [0; 0; 0];               % Initial wheel velocities
-            P.distTorque = [0.1; 0; 0];             % Disturbance Torque (applied for 1 sec in 50)
-            P.healthy    = [1; 1; 1; 1];            % Healthy wheels
+            eul0       = [0.16 0.27 0.34];     % Initial spacecraft body angle
+            w0         = [0; 0; 0];               % Initial wheel velocities
+            distTorque = [0.005; 0.01; 0.005];             % Disturbance Torque (applied for 1 sec in 50)
+            healthy    = [1; 1; 1; 1];            % Healthy wheels
 
         case "Initial Offset with Three Wheels"
-            P.eul0       = [0.0755 0.0778 0.0563];  % Initial spacecraft body angle
-            P.w0         = [0; 0; 0];               % Initial wheel velocities
-            P.distTorque = [0; 0; 0];               % Disturbance Torque (applied for 1 sec in 50)
-            P.healthy    = [1; 1; 1; 0];            % Healthy wheels
+            eul0       = [0.0755 0.0778 0.0563];  % Initial spacecraft body angle
+            w0         = [0; 0; 0];               % Initial wheel velocities
+            distTorque = [0; 0; 0];               % Disturbance Torque (applied for 1 sec in 50)
+            healthy    = [1; 1; 1; 0];            % Healthy wheels
 
         case "Disturbance Torque with Three Wheels"
-            P.eul0       = [-0.16 -0.27 -0.34];  % Initial spacecraft body angle
-            P.w0         = [0; 0; 0];               % Initial wheel velocities
-            P.distTorque = [0.1; 0; 0];               % Disturbance Torque (applied for 1 sec in 50)
-            P.healthy    = [1; 1; 1; 0];            % Healthy wheels
+            eul0       = [0.16 0.27 0.34];  % Initial spacecraft body angle
+            w0         = [0; 0; 0];               % Initial wheel velocities
+            distTorque = [0.01; 0.02; 0.01];               % Disturbance Torque (applied for 1 sec in 50)
+            healthy    = [1; 1; 1; 0];            % Healthy wheels
     end
 end
