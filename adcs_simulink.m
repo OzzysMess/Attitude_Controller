@@ -1,4 +1,150 @@
 clear; clc; close all;
 
 %% Load Constants from adcs_constants.m
-P = coder.const(feval('adcs_constants'));   
+P = coder.const(feval('adcs_constants'));  
+
+scenario_list = ["Initial Offset with All Wheels", ...
+                 "Disturbance Torque with All Wheels", ...
+                 "Initial Offset with Three Wheels", ...
+                 "Disturbance Torque with Three Wheels"];
+scenario = scenario_list(1);
+
+P.eulDesired = [0.16 0.27 0.34];     % Desired spacecraft body angle
+
+% Quaternions for Simulink
+P.qT  = local_eul2q(P.eulDesired);          % Target quaternion [x y z w]
+P.qS0 = local_eul2q(P.eul0);                % Initial quaternion [x y z w]
+
+
+%% Setting up Simulink
+simout = sim('spacecraft');
+
+%% Extracting signals from Simulink
+
+t = simout.tout; % time
+
+% Wheel Torque Commands
+Tw_signal = simout.logsout.get("Tw");
+
+Tw1 = Tw_signal.Values.Data(:, 1);
+Tw2 = Tw_signal.Values.Data(:, 2);
+Tw3 = Tw_signal.Values.Data(:, 3);
+Tw4 = Tw_signal.Values.Data(:, 4);
+
+% Wheel Velocities
+omega_w_signal = simout.logsout.get("Tw");
+
+omega_w1 = omega_w_signal.Values.Data(:, 1);
+omega_w2 = omega_w_signal.Values.Data(:, 2);
+omega_w3 = omega_w_signal.Values.Data(:, 3);
+omega_w4 = omega_w_signal.Values.Data(:, 4);
+
+% Spacecraft Body Angles
+phi = simout.logsout.get("phi").Values.Data;
+theta = simout.logsout.get("theta").Values.Data;
+psi = simout.logsout.get("psi").Values.Data;
+
+%% Plotting
+nfig = 0;
+
+% Body Angle
+nfig = nfig+1; figure(nfig); 
+
+h1 = plot(t, rad2deg(phi),   'LineWidth', 2); hold on;
+h2 = plot(t, rad2deg(theta), 'LineWidth', 2);
+h3 = plot(t, rad2deg(psi),   'LineWidth', 2);
+
+% Target Euler angle reference lines (P.eulDesired is [Yaw, Pitch, Roll])
+yline(rad2deg(P.eulDesired(3)), '--', 'Color', h1.Color, 'LineWidth', 1.5);
+yline(rad2deg(P.eulDesired(2)), '--', 'Color', h2.Color, 'LineWidth', 1.5);
+yline(rad2deg(P.eulDesired(1)), '--', 'Color', h3.Color, 'LineWidth', 1.5);
+
+xlabel('Time (s)', 'FontSize', 20);
+ylabel('Body Angle (deg)', 'FontSize', 20);
+title('Body Angle', scenario, 'FontSize', 24);
+legend('Roll $\phi$', 'Pitch $\theta$', 'Yaw $\psi$', ...
+    'Target $\phi_d$', 'Target $\theta_d$', 'Target $\psi_d$', ...
+    'Interpreter', 'latex', 'FontSize', 16, 'Location', 'best');
+grid on;
+hold off;
+
+% Wheel Angular Velocities
+nfig = nfig+1; figure(nfig); 
+
+plot(t, rad2deg(omega_w1), 'LineWidth', 2);
+hold on;
+plot(t, rad2deg(omega_w2), 'LineWidth', 2);
+plot(t, rad2deg(omega_w3), 'LineWidth', 2);
+plot(t, rad2deg(omega_w4), 'LineWidth', 2);
+xlabel('Time (s)', 'FontSize', 20);
+ylabel('Wheel Angular Velocities (deg/sec)', 'FontSize', 20);
+% xlim([])
+% ylim([])
+title('Wheel Angular Velocities', scenario, 'FontSize', 24);
+legend('RW1 $ω_1$','RW2 $ω_2$','RW3 $ω_3$','RW4 $ω_4$','Interpreter','latex', 'FontSize', 16)
+grid on;
+hold off;
+
+
+% Wheel Torque Commands
+nfig = nfig+1; figure(nfig); 
+
+plot(t, Tw1, 'LineWidth', 2);
+hold on;
+plot(t, Tw2, 'LineWidth', 2);
+plot(t, Tw3, 'LineWidth', 2);
+plot(t, Tw4, 'LineWidth', 2);
+xlabel('Time (s)', 'FontSize', 20);
+ylabel('Wheel Torque Commands (Nm)', 'FontSize', 20);
+% xlim([])
+% ylim([])
+title('Wheel Torque Commands', scenario, 'FontSize', 24);
+legend('RW1 $T_1$','RW2 $T_2$','RW3 $T_3$','RW4 $T_4$','Interpreter','latex', 'FontSize', 16)
+grid on;
+hold off;
+
+% Euler to quaternion transform (3-2-1 Euler to [x y z w] quaternion)
+function q = local_eul2q(e)
+    psi   = e(1);   % Yaw   (Z)
+    theta = e(2);   % Pitch (Y)
+    phi   = e(3);   % Roll  (X)
+
+    cf = cos(phi/2);   sf = sin(phi/2);
+    ct = cos(theta/2); st = sin(theta/2);
+    cp = cos(psi/2);   sp = sin(psi/2);
+
+    qw =  cf*ct*cp + sf*st*sp;
+    qx = sf*ct*cp - cf*st*sp;
+    qy = cf*st*cp + sf*ct*sp;
+    qz = cf*ct*sp - sf*st*cp;
+
+    q = [qx; qy; qz; qw];
+end
+
+function getScenarioParams(scenario)
+    switch scenario
+        case "Initial Offset with All Wheels"
+            P.eul0       = [0.0755 0.0778 0.0563];  % Initial spacecraft body angle
+            P.w0         = [0; 0; 0];               % Initial wheel velocities
+            P.distTorque = [0; 0; 0];               % Disturbance Torque (applied for 1 sec in 50)
+            P.healthy    = [1; 1; 1; 1];            % Healthy wheels
+
+        case "Disturbance Torque with All Wheels"
+            P.eul0       = [-0.16 -0.27 -0.34];     % Initial spacecraft body angle
+            P.w0         = [0; 0; 0];               % Initial wheel velocities
+            P.distTorque = [0.1; 0; 0];             % Disturbance Torque (applied for 1 sec in 50)
+            P.healthy    = [1; 1; 1; 1];            % Healthy wheels
+
+        case "Initial Offset with Three Wheels"
+            P.eul0       = [0.0755 0.0778 0.0563];  % Initial spacecraft body angle
+            P.w0         = [0; 0; 0];               % Initial wheel velocities
+            P.distTorque = [0; 0; 0];               % Disturbance Torque (applied for 1 sec in 50)
+            P.healthy    = [1; 1; 1; 0];            % Healthy wheels
+
+        case "Disturbance Torque with Three Wheels"
+            P.eul0       = [-0.16 -0.27 -0.34];  % Initial spacecraft body angle
+            P.w0         = [0; 0; 0];               % Initial wheel velocities
+            P.distTorque = [0.1; 0; 0];               % Disturbance Torque (applied for 1 sec in 50)
+            P.healthy    = [1; 1; 1; 0];            % Healthy wheels
+    end
+end
